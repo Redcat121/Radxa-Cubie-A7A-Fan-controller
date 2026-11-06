@@ -37,7 +37,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use signal_hook::consts::{SIGINT, SIGTERM};
+use signal_hook::consts::{SIGHUP, SIGINT, SIGQUIT, SIGTERM};
 use signal_hook::flag;
 
 // ---------------------------------------------------------------------------
@@ -311,8 +311,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let poll_interval_secs = Duration::from_secs(config.poll_interval_secs);
     // --- Signal traps -----------------------------------------------------
     let shutdown_signal = Arc::new(AtomicBool::new(false));
-    flag::register(SIGINT, Arc::clone(&shutdown_signal))?;
-    flag::register(SIGTERM, Arc::clone(&shutdown_signal))?;
+    for sig in [SIGHUP, SIGINT, SIGQUIT, SIGTERM] {
+        flag::register(sig, Arc::clone(&shutdown_signal))?;
+    }
 
     // --- Hardware scan ----------------------------------------------------
     let (zones, fans, warnings) = discover_with_retry(&shutdown_signal, &config)?;
