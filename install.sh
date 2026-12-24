@@ -30,8 +30,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="/usr/local/bin"
 SERVICE_NAME="thermal-controller"               # installed binary and systemd unit name
-BIN_NAME="thermal-controller"                   # cargo binary and release asset name
-RELEASE_URL="https://github.com/Redcat121/Radxa-Cubie-A7A-Fan-controller/releases/latest/download/$BIN_NAME"
+BIN_NAME="thermal-controller"                   # cargo binary name
+RELEASE_ASSET_NAME="Radxa-Cubie-A7A-thermal-controller"
+RELEASE_URL="https://github.com/Redcat121/Radxa-Cubie-A7A-Fan-controller/releases/latest/download/$RELEASE_ASSET_NAME"
 PREBUILT=0
 DRY_RUN=0
 
@@ -68,7 +69,7 @@ run() {
 # Detect the board architecture (should be aarch64 on the Cubie A7A).
 # ---------------------------------------------------------------------------
 ARCH="$(uname -m)"
-if [[ "$ARCH" != "aarch64" ]]; then
+if [[ "$ARCH" != "aarch64" && "$DRY_RUN" -eq 0 ]]; then
     err "Unexpected architecture: $ARCH (expected aarch64 for the Cubie A7A)."
     err "This binary is built for the Allwinner A733 (aarch64). If your board"
     err "is a different arch, rebuild with the matching target."
@@ -90,7 +91,7 @@ echo
 # ---------------------------------------------------------------------------
 if [[ $PREBUILT -eq 1 ]]; then
     section "Fetch prebuilt binary from GitHub Release"
-    STAGED_BIN="${TMPDIR:-/tmp}/$BIN_NAME.download"
+    STAGED_BIN="${TMPDIR:-/tmp}/$RELEASE_ASSET_NAME.download"
     info "Downloading from: $RELEASE_URL"
     run curl -fsSL "$RELEASE_URL" -o "$STAGED_BIN"
     if [[ $DRY_RUN -eq 0 && ! -s "$STAGED_BIN" ]]; then
@@ -99,12 +100,20 @@ if [[ $PREBUILT -eq 1 ]]; then
     fi
 else
     section "Build from source"
+    CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
+    export PATH="$CARGO_HOME_DIR/bin:$PATH"
     if ! command -v cargo >/dev/null 2>&1; then
         info "cargo not found; installing Rust via rustup..."
-        run bash -c 'curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable'
-        if [[ -f "$HOME/.cargo/env" ]]; then
+        run bash -c 'set -o pipefail; curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable'
+        if [[ -f "$CARGO_HOME_DIR/env" ]]; then
             # shellcheck disable=SC1091
-            source "$HOME/.cargo/env"
+            source "$CARGO_HOME_DIR/env"
+        fi
+        export PATH="$CARGO_HOME_DIR/bin:$PATH"
+        if [[ $DRY_RUN -eq 0 ]] && ! command -v cargo >/dev/null 2>&1; then
+            err "Rust installation did not make cargo available."
+            err "Install Rust with rustup, then rerun this script."
+            exit 1
         fi
     fi
     STAGED_BIN="$SCRIPT_DIR/target/release/$BIN_NAME"
