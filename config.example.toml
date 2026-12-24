@@ -25,4 +25,4 @@ poll_interval_secs = 2
 banner_update_ms = 500
 
 # Thermal zones whose type name contains one of these words are treated as hot-spots.
-zone_keywords = ["cpu", "gpu", "soc", "core", "tsadc"]
+zone_keywords = ["cpu", "gpu", "soc", "core", "tsadc", "cpul_thermal_zone", "cpub_thermal_zone"]
