@@ -24,5 +24,7 @@ poll_interval_secs = 2
 # How often, in milliseconds, the status line is refreshed on the console.
 banner_update_ms = 500
 
-# Thermal zones whose type name contains one of these words are treated as hot-spots.
+# Thermal zones name must be exactly as named e.g. cpu and cpul_thermal_zone are treated as two different zones and only one of them is used as hot-spots.
+# You can use: ```for z in /sys/class/thermal/thermal_zone*; do   echo "=== $z ===";   echo "type: $(cat $z/type)";   echo "temp: $(cat $z/temp) mC";   echo "policy: $(cat $z/thermal_policy)"; done ``` 
+# to help find the names of the zones to put in "zone_keywords ="
 zone_keywords = ["cpu", "gpu", "soc", "core", "tsadc", "cpul_thermal_zone", "cpub_thermal_zone"]

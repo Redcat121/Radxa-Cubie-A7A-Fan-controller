@@ -78,7 +78,7 @@ apart) for a thermal zone and a fan to appear, because the `pwm_fan` driver can
 load late. If none show up it exits with an error, and the service's
 `Restart=always` makes systemd try again after 5 seconds.
 
-## Install from source (not tested)
+## Install from source.
 
 If no prebuilt release exists yet, the installer can build the binary for you
 and set everything up:
@@ -130,7 +130,7 @@ sudo ./target/release/thermal-controller
 
 The controller's behavior is controlled by a editable config file at `/etc/thermal-controller/config.toml`. if does not exist it will be automictically 
 created with the default values on the first run. See
-[`config.example.toml`](config.example.toml) for a commented example.:
+[`config.example.toml`](config.example.toml) for a commented example:
 
 Changes are read at startup, so restart the service after editing:
 
