@@ -29,6 +29,8 @@ impl Default for Config {
                 "soc".into(),
                 "core".into(),
                 "tsadc".into(),
+                "cpul_thermal_zone".into(),
+                "cpub_thermal_zone".into(),
             ],
         }
     }
