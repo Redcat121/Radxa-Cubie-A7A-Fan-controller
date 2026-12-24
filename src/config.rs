@@ -9,7 +9,7 @@ pub struct Config {
     pub temp_max: f64,
     pub ema_alpha: f64,
     pub hysteresis_buffer: f64,
-    pub poll_interval_secs: u64,          
+    pub poll_interval_secs: u64,
     pub banner_update_ms: u64,
     pub zone_keywords: Vec<String>,
 }
@@ -56,7 +56,7 @@ impl Config {
         }
         if self.zone_keywords.iter().any(|kw| kw.is_empty()) {
             return Err("zone_keywords must not contain empty strings".into());
-        }        
+        }
         Ok(())
     }
 }
@@ -90,7 +90,11 @@ mod tests {
         let parsed: Config =
             toml::from_str(DEFAULT_CONFIG).expect("config.example.toml must parse");
         parsed.validate().expect("example config must be valid");
-        assert_eq!(parsed, Config::default(), "template and Config::default() have drifted apart");
+        assert_eq!(
+            parsed,
+            Config::default(),
+            "template and Config::default() have drifted apart"
+        );
     }
     #[test]
     fn load_lowercases_and_trims_keywords() {
@@ -108,5 +112,4 @@ mod tests {
         };
         assert!(cfg.validate().is_err());
     }
-
 }

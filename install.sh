@@ -68,7 +68,7 @@ run() {
 # Detect the board architecture (should be aarch64 on the Cubie A7A).
 # ---------------------------------------------------------------------------
 ARCH="$(uname -m)"
-if [[ "$ARCH" != "aarch64" ]]; then
+if [[ "$ARCH" != "aarch64" && "$DRY_RUN" -eq 0 ]]; then
     err "Unexpected architecture: $ARCH (expected aarch64 for the Cubie A7A)."
     err "This binary is built for the Allwinner A733 (aarch64). If your board"
     err "is a different arch, rebuild with the matching target."

@@ -28,9 +28,9 @@
 //!   ```
 mod config;
 use config::Config;
-use std::path::Path;
 use std::fs;
 use std::panic;
+use std::path::Path;
 use std::println;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -77,7 +77,9 @@ type Discovery = (Vec<ThermalZone>, Vec<CoolingDevice>, Vec<String>);
 /// The scan never fails on a single bad device – unreadable files and non-fan
 /// cooling devices are skipped and reported as warnings so the controller
 /// still starts with whatever is discoverable.
-fn discover_system(config: &Config) -> Result<(Vec<ThermalZone>, Vec<CoolingDevice>, Vec<String>), String> {
+fn discover_system(
+    config: &Config,
+) -> Result<(Vec<ThermalZone>, Vec<CoolingDevice>, Vec<String>), String> {
     let root = "/sys/class/thermal";
     let entries = match fs::read_dir(root) {
         Ok(e) => e,
@@ -110,7 +112,7 @@ fn discover_system(config: &Config) -> Result<(Vec<ThermalZone>, Vec<CoolingDevi
         };
 
         if name.starts_with("thermal_zone") {
-            let is_hotspot = config.zone_keywords.iter().any(|kw| kind.contains(kw));
+            let is_hotspot = zone_kind_matches(&kind, &config.zone_keywords);
             if !is_hotspot {
                 continue;
             }
@@ -156,6 +158,13 @@ fn discover_system(config: &Config) -> Result<(Vec<ThermalZone>, Vec<CoolingDevi
     Ok((zones, fans, warnings))
 }
 
+fn zone_kind_matches(kind: &str, keywords: &[String]) -> bool {
+    let kind = kind.trim().to_lowercase();
+    keywords
+        .iter()
+        .any(|keyword| kind == keyword.trim().to_lowercase())
+}
+
 /// Scan for zones and fans, retrying while the hardware is not ready.
 ///
 /// `pwm_fan` can finish loading a few seconds after the service starts, so a
@@ -171,7 +180,9 @@ fn discover_with_retry(shutdown: &AtomicBool, config: &Config) -> Result<Discove
         if ready || attempt >= DISCOVERY_ATTEMPTS || shutdown.load(Ordering::Relaxed) {
             return Ok(found);
         }
-        println!("⏳ Waiting for a thermal zone and a fan (scan {attempt}/{DISCOVERY_ATTEMPTS})...");
+        println!(
+            "⏳ Waiting for a thermal zone and a fan (scan {attempt}/{DISCOVERY_ATTEMPTS})..."
+        );
         attempt += 1;
         sleep_unless_shutdown(DISCOVERY_RETRY_INTERVAL, shutdown);
     }
@@ -252,7 +263,7 @@ fn compute_target(config: &Config, temp_c: f64, max_state: i32) -> i32 {
         return 0;
     }
     let step = (config.temp_max - config.temp_min) / max_state as f64;
-        let raw = (temp_c - config.temp_min) / step;
+    let raw = (temp_c - config.temp_min) / step;
     raw.ceil() as i32
 }
 
@@ -260,8 +271,7 @@ fn compute_target(config: &Config, temp_c: f64, max_state: i32) -> i32 {
 /// the sysfs write is rejected, so callers never report a fan as set when it
 /// was not.
 fn set_fan(fan: &CoolingDevice, target: i32) -> Result<(), String> {
-    fs::write(&fan.path, target.to_string())
-        .map_err(|e| format!("cannot write {}: {e}", fan.path))
+    fs::write(&fan.path, target.to_string()).map_err(|e| format!("cannot write {}: {e}", fan.path))
 }
 /// Drive every fan to its maximum step. Returns one message per failed write.
 fn max_all_fans(fans: &[CoolingDevice]) -> Vec<String> {
@@ -333,7 +343,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Without sensors we cannot regulate, so do not leave a fan idle.
         for e in max_all_fans(&fans) {
             eprintln!("❌ {e}");
-        }        
+        }
         // Asked to stop while still waiting for the hardware.
         if shutdown_signal.load(Ordering::Relaxed) {
             return Ok(());
@@ -351,7 +361,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     panic::set_hook(Box::new(move |_panic_info| {
         eprintln!("\n🚨 Emergency! Application is panicking. Maxing all fans!");
         for fan in &fans_for_panic {
-            let _ = fs::write(&fan.path, fan.max_state.to_string());
+            if let Err(e) = set_fan(fan, fan.max_state) {
+                eprintln!("❌ {e}");
+            }
         }
     }));
 
@@ -435,12 +447,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn zone_match_requires_an_exact_name() {
+        let keywords = vec!["soc".to_string(), "cpu".to_string()];
+        assert!(zone_kind_matches("soc", &keywords));
+        assert!(!zone_kind_matches("soc-pmic", &keywords));
+        assert!(!zone_kind_matches("cpu-thermal", &keywords));
+    }
+
     // --- compute_target ---------------------------------------------------
 
     #[test]
     fn target_is_zero_below_min() {
         let cfg = Config::default();
-        assert_eq!(compute_target(&cfg, 34.0,12), 0);
+        assert_eq!(compute_target(&cfg, 34.0, 12), 0);
     }
 
     #[test]
@@ -472,7 +492,7 @@ mod tests {
     fn target_zero_for_nonpositive_max_state() {
         let cfg = Config::default();
 
-        assert_eq!(compute_target(&cfg,50.0, 0), 0);
+        assert_eq!(compute_target(&cfg, 50.0, 0), 0);
     }
 
     // --- set_fan ----------------------------------------------------------
@@ -577,7 +597,7 @@ mod tests {
         let text = toml::to_string_pretty(&Config::default()).unwrap();
         let parsed: Config = toml::from_str(&text).unwrap();
         assert_eq!(parsed.temp_max, Config::default().temp_max);
-}
+    }
 
     #[test]
     fn sleep_returns_early_on_shutdown() {
@@ -606,5 +626,4 @@ mod tests {
         assert_eq!(errors.len(), 1);
         assert_eq!(fs::read_to_string(&ok_path).unwrap(), "4");
     }
-
 }

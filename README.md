@@ -42,7 +42,7 @@ Rust toolchain or source checkout:
 
 ```sh
 # 1. Install the controller (downloads the latest prebuilt binary)
-sudo curl -sSL https://github.com/Redcat121/Radxa-Cubie-A7A-Fan-controller/releases/latest/download/Radxa-Cubie-A7A-thermal-controller -o /usr/local/bin/thermal-controller
+sudo curl -sSL https://github.com/Redcat121/Radxa-Cubie-A7A-Fan-controller/releases/latest/download/thermal-controller -o /usr/local/bin/thermal-controller
 ```
 ```sh
 # 2. Marked it as executable
