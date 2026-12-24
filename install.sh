@@ -30,8 +30,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="/usr/local/bin"
 SERVICE_NAME="thermal-controller"               # installed binary and systemd unit name
-BIN_NAME="thermal-controller"                   # cargo binary and release asset name
-RELEASE_URL="https://github.com/Redcat121/Radxa-Cubie-A7A-Fan-controller/releases/latest/download/$BIN_NAME"
+BIN_NAME="thermal-controller"                   # cargo binary name
+RELEASE_ASSET_NAME="Radxa-Cubie-A7A-thermal-controller"
+RELEASE_URL="https://github.com/Redcat121/Radxa-Cubie-A7A-Fan-controller/releases/latest/download/$RELEASE_ASSET_NAME"
 PREBUILT=0
 DRY_RUN=0
 
@@ -90,7 +91,7 @@ echo
 # ---------------------------------------------------------------------------
 if [[ $PREBUILT -eq 1 ]]; then
     section "Fetch prebuilt binary from GitHub Release"
-    STAGED_BIN="${TMPDIR:-/tmp}/$BIN_NAME.download"
+    STAGED_BIN="${TMPDIR:-/tmp}/$RELEASE_ASSET_NAME.download"
     info "Downloading from: $RELEASE_URL"
     run curl -fsSL "$RELEASE_URL" -o "$STAGED_BIN"
     if [[ $DRY_RUN -eq 0 && ! -s "$STAGED_BIN" ]]; then
