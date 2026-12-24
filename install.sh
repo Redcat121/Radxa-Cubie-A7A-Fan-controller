@@ -100,12 +100,20 @@ if [[ $PREBUILT -eq 1 ]]; then
     fi
 else
     section "Build from source"
+    CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
+    export PATH="$CARGO_HOME_DIR/bin:$PATH"
     if ! command -v cargo >/dev/null 2>&1; then
         info "cargo not found; installing Rust via rustup..."
-        run bash -c 'curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable'
-        if [[ -f "$HOME/.cargo/env" ]]; then
+        run bash -c 'set -o pipefail; curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable'
+        if [[ -f "$CARGO_HOME_DIR/env" ]]; then
             # shellcheck disable=SC1091
-            source "$HOME/.cargo/env"
+            source "$CARGO_HOME_DIR/env"
+        fi
+        export PATH="$CARGO_HOME_DIR/bin:$PATH"
+        if [[ $DRY_RUN -eq 0 ]] && ! command -v cargo >/dev/null 2>&1; then
+            err "Rust installation did not make cargo available."
+            err "Install Rust with rustup, then rerun this script."
+            exit 1
         fi
     fi
     STAGED_BIN="$SCRIPT_DIR/target/release/$BIN_NAME"
